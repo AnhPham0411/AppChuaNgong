@@ -1,0 +1,41 @@
+{
+  "exercise_id": "19",
+  "text": "Nói năng nên luyện luôn luôn\r\nLời nói lưu loát luyện luôn lúc này\r\nLẽ nào nao núng lung lay \r\nLên lớp lú lẫn lại hay nói lầm",
+  "phonemes": [
+    "Nói",
+    "năng",
+    "nên",
+    "luyện",
+    "luôn",
+    "luôn",
+    "Lời",
+    "nói",
+    "lưu",
+    "loát",
+    "luyện",
+    "luôn",
+    "lúc",
+    "này",
+    "Lẽ",
+    "nào",
+    "nao",
+    "núng",
+    "lung",
+    "lay",
+    "Lên",
+    "lớp",
+    "lú",
+    "lẫn",
+    "lại",
+    "hay",
+    "nói",
+    "lầm"
+  ],
+  "audio_path": "C:\\xampp\\htdocs\\AppNgonNgu\\python\\uploads\\admin/19\\20251101_044511_2d7fe78f04374c619361d621e3337e85.mp3",
+  "features": {
+    "duration": 9.150666666666666,
+    "avg_rms": 0.10951463878154755,
+    "max_rms": 0.4483617842197418
+  },
+  "saved_at": "2025-11-01T04:45:11.535923+00:00"
+}

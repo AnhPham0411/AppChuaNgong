@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>🧑‍🎓 Kiểm Tra Giọng Nói (User)</title>
+  <style>
+    body { font-family: sans-serif; margin: 40px; background: #f0f0f0; }
+    form { background: #fff; padding: 20px; border-radius: 8px; width: 400px; box-shadow: 0 0 10px #ccc; }
+    select, input, button { width: 100%; margin: 10px 0; padding: 10px; }
+    pre { background: #222; color: #0f0; padding: 15px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <h1>🧑‍🎓 Kiểm Tra Giọng Nói (User)</h1>
+  <form id="userForm">
+    <label>Chọn câu chuẩn:</label>
+    <select name="standard_name" required>
+      {% for file in standards %}
+        <option value="{{ file }}">{{ file }}</option>
+      {% endfor %}
+    </select>
+
+    <label>Chọn file giọng nói của bạn:</label>
+    <input type="file" name="file" accept=".mp3,.wav" required>
+    <button type="submit">Phân tích & So sánh</button>
+  </form>
+
+  <h3>Kết quả so sánh:</h3>
+  <pre id="output"></pre>
+
+  <script>
+    const form = document.getElementById('userForm');
+    const output = document.getElementById('output');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      const res = await fetch('/user/check', { method: 'POST', body: formData });
+      const data = await res.json();
+      output.textContent = JSON.stringify(data, null, 2);
+    });
+  </script>
+</body>
+</html>

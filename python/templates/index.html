@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <title>Phát hiện ngọng – Demo tối giản</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --text:#e5e7eb; --accent:#38bdf8; --muted:#9ca3af; }
+    body { font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); margin:0; }
+    .wrap { max-width: 1000px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 20px; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .card { background: var(--card); border: 1px solid #1f2937; border-radius: 10px; padding: 16px; }
+    label { display:block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"] { width: 100%; padding: 10px; border-radius: 8px; border: 1px solid #374151; background:#0b1220; color:var(--text); }
+    input[type="file"] { width: 100%; color: var(--text); }
+    button { background: var(--accent); color:#00111a; border:none; padding:10px 14px; border-radius:8px; font-weight:600; cursor:pointer; }
+    button:disabled { opacity: .5; cursor:not-allowed; }
+    .row { display:flex; gap:10px; align-items:center; margin-top:10px; }
+    .muted { color: var(--muted); font-size: 12px; }
+    .result { margin-top: 16px; background: #0b1220; border:1px solid #1f2937; border-radius:8px; padding:12px; }
+    pre { background:#0b1220; padding:10px; border-radius:8px; overflow:auto; border:1px solid #1f2937; }
+    .ok { color:#10b981; }
+    .bad { color:#f87171; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Phát hiện ngọng – Demo tối giản (3 tiêu chí)</h1>
+    <p class="muted">Bước 1: Admin tạo mẫu chuẩn (text + audio). Bước 2: User upload audio + text họ đọc để so sánh.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Admin – Tạo mẫu chuẩn</h2>
+        <form id="adminForm">
+          <label>Văn bản chuẩn</label>
+          <input type="text" name="admin_text" placeholder="Ví dụ: xin chào, hôm nay trời đẹp">
+          <div class="row">
+            <div style="flex:1">
+              <label>Audio chuẩn (mp3/wav)</label>
+              <input type="file" name="admin_audio" accept=".mp3,.wav,.m4a" />
+            </div>
+            <div>
+              <button type="submit">Lưu mẫu</button>
+            </div>
+          </div>
+          <div id="adminResult" class="result" style="display:none"></div>
+        </form>
+      </div>
+
+      <div class="card">
+  <h2>User – Kiểm tra phát âm</h2>
+  <form id="userForm">
+    <label>Ghi âm trực tiếp</label>
+    <div class="row">
+      <button type="button" id="recordBtn">🎙️ Bắt đầu ghi âm</button>
+      <button type="submit" disabled id="submitBtn">Phân tích</button>
+    </div>
+    <audio id="preview" controls style="margin-top:10px; width:100%"></audio>
+    <input type="hidden" name="user_text" value="">
+    <input type="file" name="user_audio" id="userAudioInput" style="display:none">
+    <div id="userResult" class="result" style="display:none"></div>
+  </form>
+</div>
+
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Ghi chú</h2>
+      <ul>
+        <li><strong>Tiêu chí:</strong> Phoneme accuracy, phụ âm đầu/cuối, duration & intensity.</li>
+        <li><strong>Ngưỡng:</strong> Tổng điểm ≥ 0.8 → Không ngọng; ngược lại → Có lỗi phát âm/ngọng.</li>
+        <li><strong>ASR:</strong> Để tối giản, người dùng tự nhập text họ đọc. Bạn có thể tích hợp ASR sau.</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    async function postForm(url, formEl) {
+      const fd = new FormData(formEl);
+      const res = await fetch(url, { method: 'POST', body: fd });
+      return res.json();
+    }
+
+    function fmtScore(x) {
+      return (x * 100).toFixed(1) + '%';
+    }
+
+    function renderAdminResult(container, data) {
+      container.style.display = 'block';
+      if (!data.ok) {
+        container.innerHTML = `<p class="bad">${data.error || 'Có lỗi xảy ra.'}</p>`;
+        return;
+      }
+      const t = data.template;
+      container.innerHTML = `
+        <p class="ok">Đã lưu mẫu admin.</p>
+        <p><strong>Text:</strong> ${t.text}</p>
+        <p><strong>Audio:</strong> ${t.audio_path}</p>
+        <p><strong>Thời lượng:</strong> ${t.features.duration.toFixed(2)}s</p>
+        <p><strong>RMS TB:</strong> ${t.features.avg_rms.toFixed(4)}</p>
+        <pre>${JSON.stringify(t, null, 2)}</pre>
+      `;
+    }
+
+    function renderUserResult(container, data) {
+      container.style.display = 'block';
+      if (!data.ok) {
+        container.innerHTML = `<p class="bad">${data.error || 'Có lỗi xảy ra.'}</p>`;
+        return;
+      }
+      const r = data.result;
+      const labelClass = r.label.includes('Không') ? 'ok' : 'bad';
+      container.innerHTML = `
+        <p class="${labelClass}"><strong>Kết luận:</strong> ${r.label}</p>
+        <p><strong>Tổng điểm:</strong> ${fmtScore(r.total_score)}</p>
+        <ul>
+          <li><strong>Phoneme accuracy:</strong> ${fmtScore(r.phoneme_accuracy)}</li>
+          <li><strong>Phụ âm đầu/cuối:</strong> ${fmtScore(r.consonant_score)}</li>
+          <li><strong>Duration & intensity:</strong> ${fmtScore(r.duration_intensity_score)}</li>
+        </ul>
+        <details>
+          <summary>Chi tiết so sánh phoneme</summary>
+          <pre>${JSON.stringify(r.phoneme_details, null, 2)}</pre>
+        </details>
+        <details>
+          <summary>Chi tiết phụ âm đầu/cuối</summary>
+          <pre>${JSON.stringify(r.consonant_details, null, 2)}</pre>
+        </details>
+        <details>
+          <summary>Chi tiết duration & intensity</summary>
+          <pre>${JSON.stringify(r.duration_intensity_details, null, 2)}</pre>
+        </details>
+      `;
+    }
+
+    const adminForm = document.getElementById('adminForm');
+    const adminResult = document.getElementById('adminResult');
+    adminForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      adminResult.style.display = 'block';
+      adminResult.textContent = 'Đang gửi...';
+      const data = await postForm('/admin/upload', adminForm);
+      renderAdminResult(adminResult, data);
+    });
+
+    const userForm = document.getElementById('userForm');
+    const userResult = document.getElementById('userResult');
+    userForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      userResult.style.display = 'block';
+      userResult.textContent = 'Đang phân tích...';
+      const data = await postForm('/user/upload', userForm);
+      renderUserResult(userResult, data);
+    });
+  </script>
+  <script>
+let mediaRecorder;
+let audioChunks = [];
+
+const recordBtn = document.getElementById('recordBtn');
+const submitBtn = document.getElementById('submitBtn');
+const preview = document.getElementById('preview');
+const userAudioInput = document.getElementById('userAudioInput');
+
+recordBtn.addEventListener('click', async () => {
+  try {
+    // Nếu đang ghi thì dừng lại
+    if (mediaRecorder && mediaRecorder.state === 'recording') {
+      mediaRecorder.stop();
+      recordBtn.textContent = '🎙️ Bắt đầu ghi âm';
+      recordBtn.disabled = true; // tạm khóa nút để tránh spam
+      return;
+    }
+
+    // Yêu cầu quyền micro
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+
+    mediaRecorder = new MediaRecorder(stream);
+    audioChunks = [];
+
+    mediaRecorder.ondataavailable = e => {
+      if (e.data.size > 0) {
+        audioChunks.push(e.data);
+      }
+    };
+
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+      const audioUrl = URL.createObjectURL(audioBlob);
+      preview.src = audioUrl;
+
+      // Tạo file giả để gửi qua FormData
+      const file = new File([audioBlob], 'user_audio.webm', { type: 'audio/webm' });
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      userAudioInput.files = dt.files;
+
+      submitBtn.disabled = false;
+      recordBtn.disabled = false;
+    };
+
+    mediaRecorder.start();
+    recordBtn.textContent = '⏹️ Dừng ghi âm';
+  } catch (err) {
+    alert("Không thể truy cập micro. Vui lòng kiểm tra quyền trình duyệt.");
+    console.error("Lỗi micro:", err);
+  }
+});
+
+
+userForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  userResult.style.display = 'block';
+  userResult.textContent = 'Đang phân tích...';
+  const data = await postForm('/user/upload', userForm);
+  renderUserResult(userResult, data);
+});
+</script>
+
+</body>
+</html>

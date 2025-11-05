@@ -1,0 +1,27 @@
+{
+  "exercise_id": "18",
+  "text": "Lúa nếp là lúa nếp làng \r\nlúa lên lớp lớp lòng nàng lâng lâng",
+  "phonemes": [
+    "Lúa",
+    "nếp",
+    "là",
+    "lúa",
+    "nếp",
+    "làng",
+    "lúa",
+    "lên",
+    "lớp",
+    "lớp",
+    "lòng",
+    "nàng",
+    "lâng",
+    "lâng"
+  ],
+  "audio_path": "C:\\xampp\\htdocs\\AppNgonNgu\\python\\uploads\\admin/18\\20251101_044454_ff92470c5a6345afa8486bc079fb7155.mp3",
+  "features": {
+    "duration": 5.136,
+    "avg_rms": 0.11520098894834518,
+    "max_rms": 0.3995550870895386
+  },
+  "saved_at": "2025-11-01T04:44:55.811396+00:00"
+}
